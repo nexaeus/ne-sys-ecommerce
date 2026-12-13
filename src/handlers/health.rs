@@ -1,4 +1,4 @@
-use crate::app::AppState;
+use crate::server::AppState;
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use serde_json::json;
 use std::time::Duration;

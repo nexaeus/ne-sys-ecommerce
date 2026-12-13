@@ -1,8 +1,8 @@
-use crate::error::StartupError;
+use crate::server::error::AppError;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::env;
 
-pub async fn init() -> Result<PgPool, StartupError> {
+pub async fn init() -> Result<PgPool, AppError> {
     let database_url = env::var("DATABASE_URL")?; // Postgres://[user]:[password]@localhost/[db].
 
     let pool: PgPool = PgPoolOptions::new()
@@ -13,4 +13,18 @@ pub async fn init() -> Result<PgPool, StartupError> {
     sqlx::migrate!("./migrations").run(&pool).await?; // Make schema migrations.
 
     Ok(pool)
+}
+
+// Unit tests for db connection.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[sqlx::test]
+    async fn db_conn_test() {
+        match init().await {
+            Ok(_) => (),
+            Err(err) => panic!("{err:?}"),
+        }
+    }
 }

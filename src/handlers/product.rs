@@ -1,24 +1,13 @@
-use crate::{app::AppState, error::AppError};
+use crate::{
+    models::product::{CreateProduct, Product},
+    server::{AppState, error::AppError},
+};
 use axum::{
     Json,
     extract::{Path, State},
     http::StatusCode,
     response::IntoResponse,
 };
-use serde::{Deserialize, Serialize};
-
-#[derive(Serialize, sqlx::FromRow)]
-struct Product {
-    id: String,
-    category_id: String,
-    slug: String,
-    title: String,
-    description: String,
-    base_price: i64,
-    images: Vec<String>,
-    is_active: bool,
-    created_at: String,
-}
 
 #[axum_macros::debug_handler]
 /// View all products.
@@ -42,16 +31,6 @@ pub async fn get_product_by_slug(
         .await?;
 
     Ok((StatusCode::OK, Json(product)))
-}
-
-#[derive(Deserialize)]
-pub struct CreateProduct {
-    category_id: String,
-    slug: String,
-    title: String,
-    description: String,
-    base_price: i64,
-    images: Vec<String>,
 }
 
 #[axum_macros::debug_handler]
