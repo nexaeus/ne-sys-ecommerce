@@ -1,8 +1,11 @@
+use crate::server::error::AppError;
 use axum::{Json, http::StatusCode, response::IntoResponse};
+use sqlx::PgPool;
 
+pub mod account;
+pub mod auth;
 pub mod category;
 pub mod health;
-pub mod auth;
 pub mod product;
 
 /// Placeholder for unimplemented functionality
@@ -16,4 +19,16 @@ pub async fn fallback_handler() -> impl IntoResponse {
         StatusCode::NOT_FOUND,
         Json(serde_json::json!({"error":"Resource not found"})),
     )
+}
+
+/// Check if email address has already been used by a registered account
+pub async fn email_exists(conn: &PgPool, supplied_email: &String) -> Result<bool, AppError> {
+    match sqlx::query("SELECT * FROM Accounts WHERE email=$1")
+        .bind(supplied_email)
+        .fetch_optional(conn)
+        .await?
+    {
+        Some(_) => Ok(true),
+        None => Ok(false),
+    }
 }

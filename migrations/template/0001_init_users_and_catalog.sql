@@ -1,12 +1,12 @@
--- USER ROLE ENUM
-CREATE TYPE user_role AS ENUM ('CUSTOMER', 'ADMIN');
+-- Account ROLE ENUM
+CREATE TYPE Account_role AS ENUM ('CUSTOMER', 'ADMIN');
 
--- USERS
-CREATE TABLE users (
+-- AccountS
+CREATE TABLE accounts (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role user_role NOT NULL DEFAULT 'CUSTOMER',
+    role account_role NOT NULL DEFAULT 'CUSTOMER',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

@@ -3,42 +3,55 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
-#[sqlx(type_name = "user_role")]
-pub enum UserRoles {
+#[sqlx(type_name = "account_role")]
+pub enum AccountRoles {
     #[sqlx(rename = "CUSTOMER")]
     CUSTOMER,
     #[sqlx(rename = "ADMIN")]
     ADMIN,
 }
 
-// User Model
+// Account Model
+#[allow(dead_code)]
 #[derive(Serialize, sqlx::FromRow)]
-pub struct User {
+pub struct Account {
     pub id: Uuid,
+    pub username: String,
     pub email: String,
     pub password_hash: String,
-    pub role: UserRoles,
+    pub role: AccountRoles,
     pub created_at: DateTime<Utc>,
 }
 
-// New User Creation Model
+#[derive(Serialize, sqlx::FromRow)]
+pub struct AccountAuth {
+    pub email: String,
+    pub password_hash: String,
+    pub role: AccountRoles,
+}
+
+// New Account Creation Model
+#[allow(dead_code)]
 #[derive(Deserialize)]
-pub struct CreateUser {
+pub struct CreateAccount {
+    pub username: String,
     pub email: String,
     pub password_hash: String,
     pub role: String,
 }
 
-// New User Creation Model
+// Account Registration
+#[allow(dead_code)]
 #[derive(Deserialize)]
-pub struct UserRegistration {
+pub struct RegisterAccount {
+    pub username: String,
     pub email: String,
     pub password: String,
 }
 
-// User Login Model
+// Account Login Model
 #[derive(Deserialize)]
-pub struct UserLogin {
+pub struct AccountLogin {
     pub email: String,
     pub password: String,
 }

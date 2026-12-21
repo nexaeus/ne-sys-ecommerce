@@ -10,7 +10,7 @@ CREATE TYPE order_status AS ENUM (
 -- CARTS & CART ITEMS
 CREATE TABLE carts (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
-    user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    Account_id UUID NOT NULL REFERENCES Accounts (id) ON DELETE CASCADE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -26,7 +26,7 @@ CREATE TABLE cart_items (
 CREATE TABLE orders (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     order_number TEXT NOT NULL UNIQUE,
-    user_id UUID REFERENCES users (id) ON DELETE RESTRICT,
+    Account_id UUID REFERENCES Accounts (id) ON DELETE RESTRICT,
     status order_status NOT NULL DEFAULT 'PENDING',
     total_amount BIGINT NOT NULL CHECK (total_amount >= 0),
     payment_reference TEXT UNIQUE,
@@ -42,9 +42,9 @@ CREATE TABLE order_items (
     quantity INTEGER NOT NULL CHECK (quantity > 0)
 );
 
-CREATE INDEX idx_carts_user_id ON carts (user_id);
+CREATE INDEX idx_carts_Account_id ON carts (Account_id);
 CREATE INDEX idx_cart_items_cart_id ON cart_items (cart_id);
 CREATE INDEX idx_cart_items_variant_id ON cart_items (variant_id);
-CREATE INDEX idx_orders_user_id ON orders (user_id);
+CREATE INDEX idx_orders_Account_id ON orders (Account_id);
 CREATE INDEX idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX idx_order_items_variant_id ON order_items (variant_id);

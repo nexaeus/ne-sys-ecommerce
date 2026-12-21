@@ -1,4 +1,6 @@
 pub mod auth;
+pub mod jwt;
+pub mod session;
 
 use crate::server::error::AppError;
 use argon2::{

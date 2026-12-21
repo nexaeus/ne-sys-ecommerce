@@ -20,6 +20,8 @@ pub enum AppError {
     ArgonError(argon2::Error),
     ArgonPhcError(argon2::password_hash::phc::Error),
     ArgonHashError(argon2::password_hash::Error),
+    JWTError(jsonwebtoken::errors::Error),
+    JoinError(tokio::task::JoinError),
 }
 
 impl From<sqlx::Error> for AppError {
@@ -80,6 +82,17 @@ impl From<argon2::password_hash::Error> for AppError {
     }
 }
 
+impl From<jsonwebtoken::errors::Error> for AppError {
+    fn from(err: jsonwebtoken::errors::Error) -> Self {
+        Self::JWTError(err)
+    }
+}
+
+impl From<tokio::task::JoinError> for AppError {
+    fn from(err: tokio::task::JoinError) -> Self {
+        Self::JoinError(err)
+    }
+}
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
@@ -119,28 +132,43 @@ impl IntoResponse for AppError {
                 )
             }
             AppError::ArgonError(err) => {
-                // Log the real PasswordError error for debugging
+                // Log the real ArgonError error for debugging
                 eprintln!("PasswordError Error: {:?}", err);
                 (
                     StatusCode::UNAUTHORIZED,
-                    "Authorization failed, internal server error occured".into(),
+                    "An internal server error occurred".into(),
                 )
             }
             AppError::ArgonPhcError(err) => {
-                // Log the real PasswordError error for debugging
+                // Log the real ArgonPhcError error for debugging
                 eprintln!("PasswordError Error: {:?}", err);
                 (
                     StatusCode::UNAUTHORIZED,
-                    "Authorization failed, internal server error occured".into(),
+                    "An internal server error occurred".into(),
                 )
             }
             AppError::ArgonHashError(err) => {
-                // Log the real PasswordError error for debugging
-                eprintln!("PasswordError Error: {:?}", err);
+                // Log the real ArgonHashError error for debugging
+                eprintln!("ArgonHashError Error: {:?}", err);
                 (
                     StatusCode::UNAUTHORIZED,
-                    "Authorization failed, this is related to password hashing and verification"
-                        .into(),
+                    "An internal server error occurred".into(),
+                )
+            }
+            AppError::JWTError(err) => {
+                // Log the real JWTError error for debugging
+                eprintln!("JWT Error: {:?}", err);
+                (
+                    StatusCode::UNAUTHORIZED,
+                    "An internal server error occurred".into(),
+                )
+            }
+            AppError::JoinError(err) => {
+                // Log the real JoinError error for debugging
+                eprintln!("Join Error: {:?}", err);
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "An internal server error occurred".into(),
                 )
             }
         };

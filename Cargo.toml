@@ -13,3 +13,5 @@ serde_json = "1.0.157"
 axum-macros = "0.5.1"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.23.1"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }

@@ -1,8 +1,19 @@
 pub mod db;
 pub mod error;
 
-use crate::handlers::{auth, fallback_handler, health, not_implemented, product};
-use axum::{Router, routing};
+use crate::{
+    handlers::{
+        account::register_account,
+        auth::login,
+        fallback_handler,
+        health::{liveness, readiness},
+        not_implemented,
+    },
+};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use sqlx::PgPool;
 
 #[derive(Clone)]
@@ -16,41 +27,34 @@ impl AppState {
     }
 }
 
+const SUB: &'static str = "Authorization Token";
+
 pub fn init(pool: PgPool) -> Router<()> {
     // Auth
     let auth = Router::new()
-        .route("/login", routing::post(auth::login))
-        .route("/register", routing::post(auth::register));
+        .route("/refresh", post(not_implemented))
+        .route("/login", post(login))
+        .route("/logout", post(not_implemented));
+
+    // Accounts
+    let account = Router::new().route("/register", post(register_account));
+
     // System Health Check
     let health = Router::new()
-        .route("/live" /* Liveness */, routing::get(health::liveness))
-        .route(
-            "/ready", /* Readiness */
-            routing::get(health::readiness),
-        );
-    // Products
-    let products = Router::new()
-        .route(
-            "/",
-            routing::get(product::list_products).post(product::create_product),
-        )
-        .route("/{slug}", routing::get(product::get_product_by_slug))
-        .route(
-            "/{slug}/variants",
-            routing::get(not_implemented).post(not_implemented),
-        );
-    // Product Categories
-    let categories = Router::new().route("/", routing::get(not_implemented).post(not_implemented));
+        .route("/live" /* Liveness */, get(liveness))
+        .route("/ready" /* Readiness */, get(readiness));
+
     // All Api routes
     let api = Router::new()
-        .route("/", routing::get(|| async { "Hello, Api!!!" }))
         .nest("/auth", auth)
-        .nest("/products", products)
-        .nest("/categories", categories);
+        .nest("/account", account);
+
     // All application routes
     Router::new()
         .nest("/health", health)
         .nest("/api", api)
-        .with_state(AppState { db: pool })
+        .with_state(AppState {
+            db: pool,
+        })
         .fallback(fallback_handler)
 }

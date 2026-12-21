@@ -1,6 +1,7 @@
 mod handlers;
+mod middleware;
 mod models;
-mod functions;
+mod security;
 mod server;
 
 #[tokio::main]
