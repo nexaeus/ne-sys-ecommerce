@@ -39,7 +39,7 @@ pub async fn login(
 
     // Even if Account email not registered,
     // run a false hash verification to prevent timing attacks
-    match email_exists(&payload.email, &state.db()).await? {
+    match email_exists(&payload.email, state.db()).await? {
         Some(data) => {
             let result: LoginResult = try_login(
                 true,

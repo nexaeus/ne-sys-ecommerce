@@ -22,3 +22,12 @@ pub struct NewSession {
     pub token_hash: String,
     pub lasts_until: OffsetDateTime,
 }
+
+#[allow(dead_code)]
+#[derive(Deserialize)]
+pub struct RolledOverSession {
+    pub account_id: Uuid,
+    pub token_hash: String,
+    pub lasts_until: OffsetDateTime,
+    pub rolled_over_at: OffsetDateTime,
+}

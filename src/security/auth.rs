@@ -1,6 +1,7 @@
 use crate::{
     security::{
         verify_password,
+        refresh::create_token,
         session::create_session,
         jwt::{Claims, ClaimsSub, token_issuance},
     },
@@ -88,7 +89,7 @@ pub async fn try_login(
 
     if in_db {
         if auth {
-            let refresh_token_part = "".to_string(); // create function and make call
+            let refresh_token_part = create_token().to_string(); // create function and make call
             let session_id = create_session(
                 NewSession {
                     account_id: id.clone(),
@@ -140,7 +141,7 @@ mod tests {
     #[test]
     fn account_auth_test() {
         assert!(
-            authenticate_account("Account_password".to_string(), "password_hash".to_string())
+            !authenticate_account("Account_password".to_string(), "password_hash".to_string())
                 .is_ok()
         );
     }

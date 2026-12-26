@@ -29,10 +29,10 @@ CREATE TABLE customer_details (
 CREATE TABLE sessions (
     id uuid PRIMARY KEY DEFAULT uuidV7(),
     account_id uuid NOT NULL REFERENCES accounts (id),
+    family_id uuid DEFAULT uuidV7(),
     token_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT now(),
     lasts_until TIMESTAMPTZ NOT NULL,
-    rolled_over_at TIMESTAMPTZ NOT NULL,
-    is_terminated BOOLEAN DEFAULT FALSE,
-    family_id uuid DEFAULT uuidV7()
+    rolled_over_at TIMESTAMPTZ,
+    is_terminated BOOLEAN DEFAULT FALSE
 );

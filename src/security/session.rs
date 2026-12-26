@@ -13,7 +13,7 @@ pub async fn create_session(
     conn: &PgPool
 ) -> Result<Uuid, AppError> {
     let result: Uuid = if let Some(val) = family_id {
-        sqlx::query_scalar("INSERT INTO TABLE sessions (
+        sqlx::query_scalar("INSERT INTO sessions (
             account_id,
             family_id,
             token_hash,
@@ -26,7 +26,7 @@ pub async fn create_session(
         .fetch_one(conn)
         .await?
     } else {
-        sqlx::query_scalar("INSERT INTO TABLE sessions (
+        sqlx::query_scalar("INSERT INTO sessions (
             account_id,
             token_hash,
             lasts_until

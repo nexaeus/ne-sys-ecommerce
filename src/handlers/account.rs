@@ -20,7 +20,7 @@ pub async fn register_account(
     match email_check {
         None => {
             // Query pre-made text
-            let query_text = "INSERT INTO accounts (username, email, password_hash, role) VALUES ($1, $2, $3)";
+            let query_text = "INSERT INTO accounts (username, email, password_hash) VALUES ($1, $2, $3)";
 
             let password_hash = tokio::task::spawn_blocking(move || match hash_password(&password) {
                 Ok(result) => Ok(result),
