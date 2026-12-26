@@ -1,14 +1,17 @@
-use crate::{models::account::AccountRoles, server::error::AppError};
+use crate::{server::error::AppError};
 use jsonwebtoken::{
     Algorithm::HS256, DecodingKey, EncodingKey, Header, Validation, decode, encode,
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ClaimsSub { pub id: uuid::Uuid }
+
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Claims {
     pub exp: usize,
     pub iat: usize,
-    pub sub: String,
+    pub sub: ClaimsSub,
 }
 
 /// JWT tokens issuance
@@ -18,7 +21,7 @@ pub fn token_issuance(
     let secret = &std::env::var("JWT_SECRET")?;
 
     let token = encode(
-        &Header::Default(),
+        &Header::default(),
         &claims,
         &EncodingKey::from_secret(secret.as_bytes())?,
     )?;
@@ -27,7 +30,7 @@ pub fn token_issuance(
 }
 
 /// JWT tokens verification
-pub fn token_verification(token: String) -> Result<(Claims, Header), AppError> {
+pub fn token_verification(token: String) -> Result<Claims, AppError> {
     // Secret
     let secret = &std::env::var("JWT_SECRET")?;
     // Validation
@@ -41,10 +44,9 @@ pub fn token_verification(token: String) -> Result<(Claims, Header), AppError> {
     )?;
 
     let claims: Claims = decoded_token.claims;
-    let header = decoded_token.header;
 
     // The claims were authentic, the jwt token was indeed issued by this server
-    Ok((claims, header))
+    Ok(claims)
 }
 
 #[cfg(test)]
@@ -59,12 +61,14 @@ mod tests {
         let claims = Claims {
             exp: get_current_timestamp() as usize + 3600,
             iat: get_current_timestamp() as usize,
-            sub: "account_auth_token".to_string(),
+            sub: ClaimsSub {
+                id: uuid::Uuid::new_v4()
+            },
         };
 
         println!(
             "{}",
-            token_issuance(AccountRoles::ADMIN, "refresh", claims).unwrap()
+            token_issuance(claims).unwrap()
         );
     }
 

@@ -34,5 +34,5 @@ CREATE TABLE sessions (
     lasts_until TIMESTAMPTZ NOT NULL,
     rolled_over_at TIMESTAMPTZ NOT NULL,
     is_terminated BOOLEAN DEFAULT FALSE,
-    family_id uuid NOT NULL
+    family_id uuid DEFAULT uuidV7()
 );

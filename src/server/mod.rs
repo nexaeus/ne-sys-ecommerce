@@ -27,8 +27,6 @@ impl AppState {
     }
 }
 
-const SUB: &'static str = "Authorization Token";
-
 pub fn init(pool: PgPool) -> Router<()> {
     // Auth
     let auth = Router::new()

@@ -1,6 +1,6 @@
 use crate::{
-    handlers::email_exists,
-    models::account::AccountLoginOrReg,
+    security::auth::email_exists,
+    models::account::{AccountAuth, RegisterAccount},
     security::hash_password,
     server::{AppState, error::AppError},
 };
@@ -11,43 +11,47 @@ use serde_json::json;
 /// Account Registration
 pub async fn register_account(
     State(state): State<AppState>,
-    Json(payload): Json<AccountLoginOrReg>,
+    Json(payload): Json<RegisterAccount>,
 ) -> Result<impl IntoResponse, AppError> {
-    let AccountLoginOrReg { email, password } = payload;
+    let RegisterAccount { username, email, password } = payload;
     // Check if email exists
-    let email_check = email_exists(state.db(), &email).await?;
+    let email_check: Option<AccountAuth> = email_exists(&email, state.db()).await?;
 
-    if !email_check {
-        // Query pre-made text
-        let query_text = "INSERT INTO accounts (email, password_hash, role) VALUES ($1, $2)";
+    match email_check {
+        None => {
+            // Query pre-made text
+            let query_text = "INSERT INTO accounts (username, email, password_hash, role) VALUES ($1, $2, $3)";
 
-        let password_hash = tokio::task::spawn_blocking(move || match hash_password(&password) {
-            Ok(result) => Ok(result),
-            Err(err) => Err(err),
-        })
-        .await??;
+            let password_hash = tokio::task::spawn_blocking(move || match hash_password(&password) {
+                Ok(result) => Ok(result),
+                Err(err) => Err(err),
+            })
+            .await??;
 
-        let _ = sqlx::query(sqlx::AssertSqlSafe(query_text))
-            .bind(&email)
-            .bind(&password_hash)
-            .execute(state.db())
-            .await?;
+            let _ = sqlx::query(sqlx::AssertSqlSafe(query_text))
+                .bind(&username)
+                .bind(&email)
+                .bind(&password_hash)
+                .execute(state.db())
+                .await?;
 
-        Ok((
-            StatusCode::CREATED,
-            Json(json!({
-                "status":"success",
-                "message":format!("Account with email: '{}' created!", email)
-            })),
-        ))
-    } else {
-        Ok((
-            StatusCode::CONFLICT,
-            Json(json!({
-                "status":"failure",
-                "message":"An account with the same email already exists"
-            })),
-        ))
+            Ok((
+                StatusCode::CREATED,
+                Json(json!({
+                    "status":"success",
+                    "message":format!("Account with email: '{}' created!", email)
+                })),
+            ))
+        }
+        Some(_) => {
+            Ok((
+                StatusCode::CONFLICT,
+                Json(json!({
+                    "status":"failure",
+                    "message":"An account with the same email already exists"
+                })),
+            ))
+        }
     }
 }
 

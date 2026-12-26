@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -20,14 +20,14 @@ pub struct Account {
     pub email: String,
     pub password_hash: String,
     pub role: AccountRoles,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct AccountAuth {
+    pub id: Option<Uuid>,
     pub email: String,
     pub password_hash: String,
-    pub role: AccountRoles,
 }
 
 // New Account Creation Model

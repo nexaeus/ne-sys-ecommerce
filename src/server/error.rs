@@ -22,6 +22,7 @@ pub enum AppError {
     ArgonHashError(argon2::password_hash::Error),
     JWTError(jsonwebtoken::errors::Error),
     JoinError(tokio::task::JoinError),
+    SerdeJsonError(serde_json::Error),
 }
 
 impl From<sqlx::Error> for AppError {
@@ -91,6 +92,12 @@ impl From<jsonwebtoken::errors::Error> for AppError {
 impl From<tokio::task::JoinError> for AppError {
     fn from(err: tokio::task::JoinError) -> Self {
         Self::JoinError(err)
+    }
+}
+
+impl From<serde_json::Error> for AppError {
+    fn from(err: serde_json::Error) -> Self {
+        Self::SerdeJsonError(err)
     }
 }
 impl IntoResponse for AppError {
@@ -168,6 +175,14 @@ impl IntoResponse for AppError {
                 eprintln!("Join Error: {:?}", err);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
+                    "An internal server error occurred".into(),
+                )
+            }
+            AppError::SerdeJsonError(err) => {
+                // Log the real SerdeJsonError error for debugging
+                eprintln!("SerdeJson Error: {:?}", err);
+                (
+                    StatusCode::UNAUTHORIZED,
                     "An internal server error occurred".into(),
                 )
             }

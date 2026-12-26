@@ -1,12 +1,11 @@
+/* In this module lays all route handlers */
 use crate::server::error::AppError;
 use axum::{Json, http::StatusCode, response::IntoResponse};
 use sqlx::PgPool;
 
 pub mod account;
 pub mod auth;
-pub mod category;
 pub mod health;
-pub mod product;
 
 /// Placeholder for unimplemented functionality
 pub async fn not_implemented() -> StatusCode {

@@ -1,11 +1,9 @@
 use crate::{
     models::{
-        account::{AccountAuth, AccountLogin, AccountRoles},
-        session::NewSession,
+        account::{AccountAuth, AccountLogin},
     },
     security::{
-        auth::{authenticate_account, is_valid_email},
-        jwt::{Claims, token_issuance},
+        auth::{email_exists, is_valid_email, try_login, LoginResult},
     },
     server::{AppState, error::AppError},
 };
@@ -19,113 +17,61 @@ pub async fn _refresh(State(state): State<AppState>) -> Result<impl IntoResponse
     Ok(())
 }
 
+/// Client side generic response for authentication failure
+pub fn auth_failure_response() -> (StatusCode, axum::Json<serde_json::Value>) {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(json!({
+            "status":"failure",
+            "message":"Invalid email or password!"
+        })),
+    )
+}
+
 #[axum_macros::debug_handler]
 /// Account Login
 pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<AccountLogin>,
 ) -> Result<impl IntoResponse, AppError> {
-    let AccountLogin {email, password} = payload;
-
-    if !is_valid_email(&email) return Ok((
-        StatusCode::UNAUTHORIZED,
-        Json(json!({"status":"failure", "message":"invalid email!"}))
-    ));
-    
-    let data: Option<AccountAuth> =
-        sqlx::query_as("SELECT id, email, password_hash FROM accounts WHERE email=$1")
-            .bind(&payload.email)
-            .fetch_optional(state.db())
-            .await?;
+    // Check if email is valid gmail string
+    if !is_valid_email(&payload.email) { return Ok(auth_failure_response()) };
 
     // Even if Account email not registered,
     // run a false hash verification to prevent timing attacks
-    match data {
-        Some(data) => Ok(login_helper(
-            true,
-            Some(state.db()),
-            payload,
-            data,
-            Some(Claims {exp:,iat:,sub:,}), /*Sort this out*/
-        )
-        .await?),
-        None => Ok(login_helper(
-            false,
-            None,
-            payload,
-            AccountAuth {
-                email: env::var("DUMMY_ACCOUNT_EMAIL")?,
-                password_hash: env::var("DUMMY_PASSWORD_HASH")?,
-            },
-            None,
-        )
-        .await?),
-    }
-}
-
-/// Extra functionality for login handler
-async fn login_helper(
-    in_db: bool,
-    pool: Option(&PgPool),
-    payload: AccountLogin,
-    data: AccountAuth,
-    claims: Option<Claims>,
-) -> Result<impl IntoResponse, AppError> {
-    // Extract Account login data
-    let AccountLogin { password, .. } = payload;
-    let AccountAuth {
-        id,
-        password_hash,
-        ..
-    } = data;
-    // Run Account auth
-    let auth =
-        tokio::task::spawn_blocking(move || authenticate_account(password, password_hash).is_ok())
+    match email_exists(&payload.email, &state.db()).await? {
+        Some(data) => {
+            let result: LoginResult = try_login(
+                true,
+                Some(state.db()),
+                payload,
+                data, /*Sort this out*/
+            )
             .await?;
 
-    if in_db {
-        if auth {
-            let refresh_token_part = ""; // create function and make call
-            let session_id = create_session(
-                NewSession {
-                    account_id: id,
-                    token_hash: refresh_token_part,
-                    lasts_until:, // sort this out
+            if result.success {
+                // Password matched, token issued
+                Ok((
+                    StatusCode::OK,
+                    Json(serde_json::to_value(&result)?),
+                ))
+            }
+            else { Ok(auth_failure_response()) }
+        },
+        None => {
+            let _ = try_login(
+                false,
+                None,
+                payload,
+                AccountAuth {
+                    id: None,
+                    email: env::var("DUMMY_ACCOUNT_EMAIL")?,
+                    password_hash: env::var("DUMMY_PASSWORD_HASH")?,
                 },
-                pool.unwrap()
             ).await?;
 
-            // Issue JWT token
-            let access_token = token_issuance(claims.unwrap())?;
-            let refresh_token = format("{}.{}", session_id, refresh_token_part);
-            // Password matched, token issued
-            Ok((
-                StatusCode::OK,
-                Json(json!({
-                    "status":"success",
-                    "access_token": access_token,
-                    "refresh_token": refresh_token
-                })),
-            ))
-        } else {
-            // Password did not match
-            Ok((
-                StatusCode::UNAUTHORIZED,
-                Json(json!({
-                    "status":"failure",
-                    "message":"Invalid email or password!"
-                })),
-            ))
-        }
-    } else {
-        // Email not even valid bro, but you ain't got to know that explicitly
-        Ok((
-            StatusCode::UNAUTHORIZED,
-            Json(json!({
-                "status":"failure",
-                "message":"Invalid email or password!"
-            })),
-        ))
+            Ok(auth_failure_response())
+        },
     }
 }
 
