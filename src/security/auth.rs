@@ -3,7 +3,7 @@ use crate::{
         verify_password,
         refresh::create_token,
         session::create_session,
-        jwt::{Claims, ClaimsSub, token_issuance},
+        jwt::{Claims, token_issuance},
     },
     server::error::AppError,
     models::{
@@ -104,9 +104,9 @@ pub async fn try_login(
             let claims = Claims {
                 exp: get_current_timestamp() as usize + 1800,
                 iat: get_current_timestamp() as usize,
-                sub: ClaimsSub { id },
+                sub: id,
             };
-            let access_token = token_issuance(claims)?;
+            let access_token = token_issuance(&claims)?;
             let refresh_token = format!("{}.{}", session_id, refresh_token_part);
 
             // return result of login

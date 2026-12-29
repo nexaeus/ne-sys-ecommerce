@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 /// Create a new session
 pub async fn create_session(
     data: NewSession,
-    family_id: Option<Uuid>,
+    family_id: Option<&Uuid>,
     conn: &PgPool
 ) -> Result<Uuid, AppError> {
     let result: Uuid = if let Some(val) = family_id {
@@ -20,7 +20,7 @@ pub async fn create_session(
             lasts_until
         ) VALUES ($1, $2, $3, $4) RETURNING id")
         .bind(&data.account_id)
-        .bind(&val)
+        .bind(val)
         .bind(&data.token_hash)
         .bind(&data.lasts_until)
         .fetch_one(conn)
@@ -42,9 +42,9 @@ pub async fn create_session(
 }
 
 /// Handle session data recovery
-pub async fn get_session(session_id: Uuid, conn: &PgPool) -> Result<Session, AppError> {
+pub async fn get_session(session_id: &Uuid, conn: &PgPool) -> Result<Session, AppError> {
     let result: Session = sqlx::query_as("SELECT * FROM sessions WHERE id=$1")
-        .bind(&session_id)
+        .bind(session_id)
         .fetch_one(conn)
         .await?;
 
@@ -52,9 +52,9 @@ pub async fn get_session(session_id: Uuid, conn: &PgPool) -> Result<Session, App
 }
 
 /// Check if session is active or has been terminated
-pub async fn check_session_validity(session_id: Uuid, conn: &PgPool) -> Result<bool, AppError> {
+pub async fn check_session_validity(session_id: &Uuid, conn: &PgPool) -> Result<bool, AppError> {
     let result: bool = sqlx::query_scalar("SELECT is_terminated FROM sessions WHERE id=$1")
-        .bind(&session_id)
+        .bind(session_id)
         .fetch_one(conn)
         .await?;
 
@@ -68,7 +68,7 @@ pub struct RolloverParams {
 }
 
 pub async fn rollover_session(
-    current_session_id: Uuid,
+    current_session_id: &Uuid,
     params: RolloverParams,
     conn: &PgPool
 ) -> Result<Option<Uuid>, AppError> {
@@ -83,11 +83,11 @@ pub async fn rollover_session(
                 token_hash,
                 lasts_until,
             },
-            Some(family_id),
+            Some(&family_id),
             conn
         ).await?;
         // Kill old session
-        let _ = terminate_session(current_session_id, conn).await;
+        let _ = terminate_session_by_id(current_session_id, conn).await;
 
         Ok(Some(new_session_id))
     } else {
@@ -95,12 +95,38 @@ pub async fn rollover_session(
     }
 }
 
-/// Handle session termination including all ancestor sessions
-pub async fn terminate_session(session_id: Uuid, conn: &PgPool) -> Result<(), AppError> {
-    let _ = sqlx::query("ALTER TABLE sessions SET is_terminated=TRUE WHERE id=$1")
+/// Handle session termination based on session id
+pub async fn terminate_session_by_id(session_id: &Uuid, conn: &PgPool) -> Result<(u64), AppError> {
+    let result = sqlx::query("UPDATE sessions SET is_terminated=TRUE WHERE id=$1")
         .bind(session_id)
         .execute(conn)
-        .await?;
+        .await?.rows_affected();
 
-    Ok(())
+    // Create Log
+
+    Ok(result)
+}
+
+/// Handle session termination based on account id i.e during a logout
+pub async fn terminate_session_by_account_id(account_id: &Uuid, conn: &PgPool) -> Result<(u64), AppError> {
+    let result = sqlx::query("UPDATE sessions SET is_terminated=TRUE WHERE account_id=$1")
+    .bind(account_id)
+    .execute(conn)
+    .await?.rows_affected();
+
+    // Create Log
+
+    Ok(result)
+}
+
+/// Handle session termination based on family id i.e during a refresh failure
+pub async fn terminate_session_by_family_id(family_id: &Uuid, conn: &PgPool) -> Result<(u64), AppError> {
+    let result = sqlx::query("UPDATE sessions SET is_terminated=TRUE WHERE family_id=$1")
+    .bind(family_id)
+    .execute(conn)
+    .await?.rows_affected();
+
+    // Create Log
+
+    Ok(result)
 }

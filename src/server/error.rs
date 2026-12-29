@@ -23,6 +23,7 @@ pub enum AppError {
     JWTError(jsonwebtoken::errors::Error),
     JoinError(tokio::task::JoinError),
     SerdeJsonError(serde_json::Error),
+    AxumHttpError(axum::http::Error),
 }
 
 impl From<sqlx::Error> for AppError {
@@ -100,6 +101,13 @@ impl From<serde_json::Error> for AppError {
         Self::SerdeJsonError(err)
     }
 }
+
+impl From<axum::http::Error> for AppError {
+    fn from(err: axum::http::Error) -> Self {
+        Self::AxumHttpError(err)
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
@@ -183,6 +191,14 @@ impl IntoResponse for AppError {
                 eprintln!("SerdeJson Error: {:?}", err);
                 (
                     StatusCode::UNAUTHORIZED,
+                    "An internal server error occurred".into(),
+                )
+            }
+            AppError::AxumHttpError(err) => {
+                // Log the real Axum Http error for debugging
+                eprintln!("Axum Http Error: {:?}", err);
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
                     "An internal server error occurred".into(),
                 )
             }

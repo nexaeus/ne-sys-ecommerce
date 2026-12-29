@@ -5,24 +5,21 @@ use jsonwebtoken::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize, Serialize)]
-pub struct ClaimsSub { pub id: uuid::Uuid }
-
-#[derive(Debug, Deserialize, Serialize)]
 pub struct Claims {
     pub exp: usize,
     pub iat: usize,
-    pub sub: ClaimsSub,
+    pub sub: uuid::Uuid,
 }
 
 /// JWT tokens issuance
 pub fn token_issuance(
-    claims: Claims,
+    claims: &Claims,
 ) -> Result<String, AppError> {
     let secret = &std::env::var("JWT_SECRET")?;
 
     let token = encode(
         &Header::default(),
-        &claims,
+        claims,
         &EncodingKey::from_secret(secret.as_bytes())?,
     )?;
 
@@ -30,7 +27,7 @@ pub fn token_issuance(
 }
 
 /// JWT tokens verification
-pub fn token_verification(token: String) -> Result<Claims, AppError> {
+pub fn token_verification<'a>(token: &'a str) -> Result<Claims, AppError> {
     // Secret
     let secret = &std::env::var("JWT_SECRET")?;
     // Validation
@@ -38,7 +35,7 @@ pub fn token_verification(token: String) -> Result<Claims, AppError> {
     validation.set_required_spec_claims(&["exp", "sub"]);
     // Claims
     let decoded_token = decode(
-        &token,
+        token,
         &DecodingKey::from_secret(secret.as_bytes())?,
         &validation,
     )?;
@@ -61,9 +58,7 @@ mod tests {
         let claims = Claims {
             exp: get_current_timestamp() as usize + 3600,
             iat: get_current_timestamp() as usize,
-            sub: ClaimsSub {
-                id: uuid::Uuid::new_v4()
-            },
+            sub: uuid::Uuid::new_v4(),
         };
 
         println!(
@@ -76,6 +71,6 @@ mod tests {
     /// Testing JWT tokens verification
     fn token_verification_test() {
         let token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsInJvbGUiOiJBRE1JTiIsInR0eXBlIjoicmVmcmVzaCJ9.eyJleHAiOjE3OTc0NTQ5MDEsImlhdCI6MTc5NzQ1MTMwMSwic3ViIjoiYWNjb3VudF9hdXRoX3Rva2VuIn0.66bCt20920v58nk02_H_tj39YmqDIah6KvV1EDSAuKY";
-        println!("{:?}", token_verification(token.to_string()).unwrap());
+        println!("{:?}", token_verification(&token.to_string()).unwrap());
     }
 }

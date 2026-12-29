@@ -1,44 +1,70 @@
-use axum::{extract::Request, middleware::Next};
-
-use crate::{
-    models::account::AccountRoles, security::jwt::token_verification, server::error::AppError,
+use axum::{
+    Extension,
+    extract::{Request, State},
+    http::{
+        header::{self, HeaderValue},
+        StatusCode,
+    },
+    middleware::{self, Next},
+    response::{
+        IntoResponse,
+        Response,
+    },
 };
 
-pub struct VerifiedToken {
-    issued_at: usize,
-    expires_at: usize,
-    role: AccountRoles,
-    token_type: String,
+use crate::{
+    models::account::AccountRoles,
+    security::jwt::{
+        token_verification,
+    },
+    server::{
+        AppState,
+        error::AppError,
+    },
+};
+
+use uuid::Uuid;
+
+#[derive(Clone, Debug)]
+pub struct CurrentUser {
+    pub id: Uuid,
+    pub role: AccountRoles,
 }
 
-pub fn access_authorization(request: Request, next: Next) -> Result<VerifiedToken, AppError> {
-    match request.headers().get("Authorization") {
-        Some(value) => {
-            let value = value.to_str()?.
-        },
-        None => {
-            return Err(AppError::BadRequest(
-                "No authorization token supplied!!!".to_string(),
-            ));
-        }
-    }
+/// Access Authorization middleware
+pub async fn authorization(
+    State(state): State<AppState>,
+    mut request: Request,
+    next: Next
+) -> Result<Response, AppError> {
+    let auth_header = request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .ok_or(StatusCode::UNAUTHORIZED)
+        .map_err(|e| AppError::BadRequest(e.to_string()))?; // Create Proper Error Representations
 
-    match token_verification(token) {
-        Ok(value) => Ok(VerifiedToken {
-            issued_at: value.0.iat,
-            expires_at: value.0.exp,
-            role: AccountRoles::from(
-                value
-                    .1
-                    .extras
-                    .inner()
-                    .get("role")
-                    .unwrap()
-                    .to_string()
-                    .as_str(),
-            ),
-            token_type: value.1.extras.inner().get("ttype").unwrap().to_string(),
-        }),
-        Err(err) => Err(err),
-    }
+    let token = auth_header
+        .strip_prefix("Bearer ")
+        .or_else(|| auth_header.strip_prefix("bearer "))
+        .map(str::trim)
+        .ok_or(StatusCode::UNAUTHORIZED)
+        .map_err(|e| AppError::BadRequest(e.to_string()))?; // Create Proper Error Representations
+
+    let claims = token_verification(token)?;
+    let id = claims.sub; // Create Proper Error Representations
+
+    let role: AccountRoles = sqlx::query_scalar("SELECT role FROM accounts WHERE id=$1")
+        .bind(&id)
+        .fetch_one(state.db())
+        .await?;
+
+    let authd_user = CurrentUser {
+        id,
+        role,
+    };
+
+    request.extensions_mut().insert(authd_user);
+    let response = next.run(request).await;
+    Ok(response)
 }

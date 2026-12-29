@@ -1,5 +1,8 @@
 -- ACCOUNT ROLES
-CREATE TYPE account_role AS ENUM('CUSTOMER', 'ADMIN');
+CREATE TYPE account_role AS ENUM ('CUSTOMER', 'ADMIN');
+
+--LOG TRIGGER
+CREATE TYPE log_trigger AS ENUM ('ACCOUNT_CREATION', 'FAILED_LOGIN');
 
 -- ACCOUNTS TABLE
 CREATE TABLE accounts (
@@ -35,4 +38,17 @@ CREATE TABLE sessions (
     lasts_until TIMESTAMPTZ NOT NULL,
     rolled_over_at TIMESTAMPTZ,
     is_terminated BOOLEAN DEFAULT FALSE
+);
+
+--Ensure an account has only one active session at a time
+CREATE UNIQUE INDEX uq_active_token_per_account
+ON sessions (account_id)
+WHERE is_terminated = FALSE;
+
+--LOGS TABLE
+CREATE TABLE logs (
+    id uuid PRIMARY KEY DEFAULT uuidV7(),
+    created_at TIMESTAMPTZ DEFAULT now(),
+    event_type log_trigger,
+    log_data TEXT NOT NULL
 );

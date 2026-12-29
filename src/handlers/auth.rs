@@ -4,10 +4,12 @@ use crate::{
     },
     security::{
         auth::{email_exists, is_valid_email, try_login, LoginResult},
+        session::terminate_session_by_account_id,
     },
     server::{AppState, error::AppError},
+    middleware::auth::CurrentUser,
 };
-use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Extension, Json, extract::State, http::{header, StatusCode}, response::{IntoResponse, Response}};
 use serde_json::json;
 use std::env;
 
@@ -77,6 +79,10 @@ pub async fn login(
 
 #[axum_macros::debug_handler]
 /// Account Logout
-pub async fn _logout() -> Result<impl IntoResponse, AppError> {
-    Ok(())
+pub async fn logout(Extension(current_user): Extension<CurrentUser>, State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+    let _result = terminate_session_by_account_id(&current_user.id, state.db()).await?;
+
+    let response = (StatusCode::OK, Json(json!({"status":"success", "message":"logout was successful, redirecting to login page."})));
+
+    Ok(response)
 }
