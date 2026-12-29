@@ -87,7 +87,7 @@ pub async fn logout(
 
     let response = (StatusCode::OK, Json(json!({
         "status":"success",
-        "message":"logout was successful."
+        "message":"logout was successful."f
     })));
 
     Ok(response)
