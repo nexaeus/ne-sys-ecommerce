@@ -79,10 +79,16 @@ pub async fn login(
 
 #[axum_macros::debug_handler]
 /// Account Logout
-pub async fn logout(Extension(current_user): Extension<CurrentUser>, State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+pub async fn logout(
+    Extension(current_user): Extension<CurrentUser>,
+    State(state): State<AppState>
+) -> Result<impl IntoResponse, AppError> {
     let _result = terminate_session_by_account_id(&current_user.id, state.db()).await?;
 
-    let response = (StatusCode::OK, Json(json!({"status":"success", "message":"logout was successful, redirecting to login page."})));
+    let response = (StatusCode::OK, Json(json!({
+        "status":"success",
+        "message":"logout was successful."
+    })));
 
     Ok(response)
 }
